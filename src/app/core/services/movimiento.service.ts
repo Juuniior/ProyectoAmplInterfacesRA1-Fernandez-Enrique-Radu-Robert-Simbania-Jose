@@ -1,15 +1,15 @@
+
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { AUTENTICACION } from '../auth/autenticacion.token';
 import { Movimiento } from '../interfaces/movimiento.interface';
 
 /**
- * Usuario ficticio que se usa cuando no hay sesión iniciada (por ejemplo, en
- * los tests o antes de entrar). Con él los datos de ejemplo siguen viéndose
- * sin necesidad de una cuenta real.
+ * Usuario ficticio que se utiliza cuando no hay sesión iniciada.
+ * Permite mostrar los datos de demostración a los visitantes.
  */
 export const DEMO_EMAIL = 'demo@contalite.local';
 
-/** Datos de ejemplo, usados solo por el usuario de demostración (sin sesión, en las pruebas). */
+/** Movimientos de demostración para los visitantes. */
 const MOVIMIENTOS_DEMO: Movimiento[] = [
   {
     id: 1,
@@ -55,71 +55,80 @@ const MOVIMIENTOS_DEMO: Movimiento[] = [
 ];
 
 /**
- * Gestiona los movimientos de la persona que tiene la sesión iniciada.
+ * Gestiona los movimientos de cada usuario.
  *
- * Cada usuario guarda sus propios movimientos en `localStorage`, separados por
- * su correo (`app.movimientos.<email>`). Así, dos cuentas no comparten datos:
- * al iniciar sesión, el servicio carga solo lo de ese usuario.
+ * Cada cuenta guarda sus movimientos en localStorage,
+ * separados por su correo electrónico.
  */
 @Injectable({ providedIn: 'root' })
 export class MovimientoService {
   private readonly auth = inject(AUTENTICACION);
 
-  /** Copia en memoria por usuario, para no leer de localStorage a cada rato. */
+  /** Caché de movimientos separados por usuario. */
   private readonly cache = new Map<string, Movimiento[]>();
 
   /** Movimientos visibles del usuario actual. */
   private readonly listaMovimientos = signal<Movimiento[]>([]);
 
   constructor() {
-    // Carga inicial inmediata para el usuario que ya tuviera la sesión.
     this.listaMovimientos.set(this.leerOCrear(this.owner()));
 
-    // Cuando cambia la sesión (iniciar o cerrar sesión), se cargan los datos.
     effect(() => {
       this.listaMovimientos.set(this.leerOCrear(this.owner()));
     });
   }
 
-  /** Devuelve una señal de solo lectura con los movimientos del usuario actual. */
+  /** Devuelve los movimientos actuales como señal de solo lectura. */
   readonly movimientos = this.listaMovimientos.asReadonly();
 
   /** Añade un movimiento y le asigna un identificador único. */
   agregarMovimiento(movimiento: Omit<Movimiento, 'id'>): void {
     const actual = this.listaMovimientos();
+
     const nuevoMovimiento: Movimiento = {
       ...movimiento,
-      id: actual.length > 0 ? Math.max(...actual.map((item) => item.id)) + 1 : 1
+      id: actual.length > 0
+        ? Math.max(...actual.map(item => item.id)) + 1
+        : 1
     };
+
     this.guardar([...actual, nuevoMovimiento]);
   }
 
-  /** Elimina el movimiento que tenga el identificador indicado. */
+  /** Elimina un movimiento por su identificador. */
   eliminarMovimiento(id: number): void {
-    this.guardar(this.listaMovimientos().filter((movimiento) => movimiento.id !== id));
+    this.guardar(
+      this.listaMovimientos().filter(
+        movimiento => movimiento.id !== id
+      )
+    );
   }
 
-  /** Correo del usuario actual, o el de demostración si no hay sesión. */
+  /** Devuelve el correo del usuario actual o el de demostración. */
   private owner(): string {
     return this.auth.sesion()?.email ?? DEMO_EMAIL;
   }
 
-  /** Clave de localStorage que guarda los movimientos de un usuario. */
+  /** Clave de almacenamiento de cada usuario. */
   private clave(email: string): string {
     return `app.movimientos.${email}`;
   }
 
   /**
-   * Devuelve la lista de un usuario, creándola con los datos de ejemplo si es
-   * la primera vez que entra. La mantiene en memoria para lecturas rápidas.
+   * Recupera los movimientos de un usuario.
+   *
+   * Los visitantes reciben los datos de demostración.
+   * Las cuentas nuevas empiezan con una lista vacía.
    */
   private leerOCrear(email: string): Movimiento[] {
     const enCache = this.cache.get(email);
+
     if (enCache) {
       return enCache;
     }
 
     let datos: unknown = null;
+
     try {
       const texto = localStorage.getItem(this.clave(email));
       datos = texto ? JSON.parse(texto) : null;
@@ -128,35 +137,48 @@ export class MovimientoService {
     }
 
     if (!Array.isArray(datos)) {
-      // Cada usuario nuevo recibe los movimientos de ejemplo (marcados como tales)
-      // para que vea cómo funciona la app sin partir de cero. Puede borrarlos.
-      datos = MOVIMIENTOS_DEMO.map((movimiento) => ({ ...movimiento, ejemplo: true }));
-      // El usuario de demostración no se guarda: solo persisten los usuarios reales.
-      if (email !== DEMO_EMAIL) {
+      if (email === DEMO_EMAIL) {
+        // Los visitantes ven los movimientos de demostración.
+        datos = MOVIMIENTOS_DEMO.map(
+          movimiento => ({ ...movimiento })
+        );
+      } else {
+        // Las cuentas nuevas empiezan sin movimientos.
+        datos = [];
+
         try {
-          localStorage.setItem(this.clave(email), JSON.stringify(datos));
+          localStorage.setItem(
+            this.clave(email),
+            JSON.stringify(datos)
+          );
         } catch {
-          // Sin localStorage (por ejemplo, en el servidor con SSR) se usa solo en memoria.
+          // Si localStorage no está disponible, se usa la memoria.
         }
       }
     }
 
     const lista = datos as Movimiento[];
+
     this.cache.set(email, lista);
+
     return lista;
   }
 
-  /** Actualiza la lista visible y la guarda en localStorage del usuario actual. */
+  /** Actualiza la lista y guarda los datos del usuario actual. */
   private guardar(lista: Movimiento[]): void {
     const email = this.owner();
+
     this.cache.set(email, lista);
     this.listaMovimientos.set(lista);
-    // El usuario de demostración no se guarda: solo persisten los usuarios reales.
+
     if (email !== DEMO_EMAIL) {
       try {
-        localStorage.setItem(this.clave(email), JSON.stringify(lista));
+        localStorage.setItem(
+          this.clave(email),
+          JSON.stringify(lista)
+        );
       } catch {
-        // Sin localStorage (SSR) la lista sigue viva en memoria.
+        // Los cambios se mantienen en memoria.
       }
     }
   }

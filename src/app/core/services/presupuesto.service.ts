@@ -4,11 +4,7 @@ import { AUTENTICACION } from '../auth/autenticacion.token';
 import { Presupuesto } from '../interfaces/presupuesto.interface';
 import { DEMO_EMAIL, MovimientoService } from './movimiento.service';
 
-/**
- * Presupuestos de demostración.
- * Se muestran a los visitantes y sirven como datos iniciales
- * para las cuentas nuevas.
- */
+/** Presupuestos de demostración para los visitantes. */
 const PRESUPUESTOS_DEMO: Presupuesto[] = [
   {
     id: 1,
@@ -42,8 +38,7 @@ const PRESUPUESTOS_DEMO: Presupuesto[] = [
  * Los visitantes pueden consultar los presupuestos de demostración,
  * pero necesitan iniciar sesión para crear, modificar o eliminar.
  *
- * Cada usuario tiene sus propios presupuestos almacenados
- * en localStorage.
+ * Las cuentas nuevas empiezan sin presupuestos.
  */
 @Injectable({
   providedIn: 'root'
@@ -51,7 +46,6 @@ const PRESUPUESTOS_DEMO: Presupuesto[] = [
 export class PresupuestoService {
 
   private readonly auth = inject(AUTENTICACION);
-
   private readonly movimientoService = inject(MovimientoService);
 
   /** Caché de presupuestos separados por usuario. */
@@ -61,10 +55,8 @@ export class PresupuestoService {
   private readonly listaPresupuestos = signal<Presupuesto[]>([]);
 
   constructor() {
-    // Carga los presupuestos iniciales.
     this.listaPresupuestos.set(this.leerOCrear(this.owner()));
 
-    // Actualiza los presupuestos cuando cambia la sesión.
     effect(() => {
       this.listaPresupuestos.set(this.leerOCrear(this.owner()));
     });
@@ -73,39 +65,59 @@ export class PresupuestoService {
   /** Devuelve los presupuestos actuales como señal de solo lectura. */
   readonly presupuestos = this.listaPresupuestos.asReadonly();
 
+  /**
+   * Normaliza un texto para comparar categorías.
+   * Ignora mayúsculas, minúsculas y tildes.
+   */
+  private normalizar(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toLowerCase();
+  }
+
+  /** Calcula el gasto de una categoría durante un mes. */
   calcularGasto(categoria: string, mes: string): number {
-  return this.movimientoService.movimientos()
-    .filter(movimiento =>
-      movimiento.tipo === 'Gasto' &&
-      movimiento.categoria.toLowerCase() === categoria.toLowerCase() &&
-      movimiento.fecha.startsWith(mes)
-    )
-    .reduce((total, movimiento) => total + movimiento.importe, 0);
-}
+    return this.movimientoService.movimientos()
+      .filter(movimiento =>
+        movimiento.tipo === 'Gasto' &&
+        this.normalizar(movimiento.categoria) === this.normalizar(categoria) &&
+        movimiento.fecha.startsWith(mes)
+      )
+      .reduce(
+        (total, movimiento) => total + movimiento.importe,
+        0
+      );
+  }
 
   /**
    * Añade un presupuesto.
-   * Devuelve false si no hay sesión o ya existe
-   * un presupuesto para esa categoría y mes.
+   * Devuelve false si no hay sesión o ya existe uno
+   * para esa categoría y mes.
    */
-  agregarPresupuesto(
-    datos: Omit<Presupuesto, 'id'>
-  ): boolean {
+  agregarPresupuesto(datos: Omit<Presupuesto, 'id'>): boolean {
     if (!this.auth.sesion()) {
       return false;
     }
 
     const categoria = datos.categoria.trim();
 
-    if (!categoria || !Number.isFinite(datos.limite) || datos.limite <= 0) {
+    if (
+      !categoria ||
+      !Number.isFinite(datos.limite) ||
+      datos.limite <= 0 ||
+      !/^\d{4}-\d{2}$/.test(datos.mes)
+    ) {
       return false;
     }
 
     const actual = this.listaPresupuestos();
 
     const duplicado = actual.some(
-      p => p.categoria.toLowerCase() === categoria.toLowerCase()
-        && p.mes === datos.mes
+      p =>
+        this.normalizar(p.categoria) === this.normalizar(categoria) &&
+        p.mes === datos.mes
     );
 
     if (duplicado) {
@@ -125,9 +137,7 @@ export class PresupuestoService {
     return true;
   }
 
-  /**
-   * Modifica un presupuesto existente.
-   */
+  /** Modifica un presupuesto existente. */
   actualizarPresupuesto(
     id: number,
     cambios: Omit<Presupuesto, 'id'>
@@ -138,16 +148,22 @@ export class PresupuestoService {
 
     const categoria = cambios.categoria.trim();
 
-    if (!categoria || !Number.isFinite(cambios.limite) || cambios.limite <= 0) {
+    if (
+      !categoria ||
+      !Number.isFinite(cambios.limite) ||
+      cambios.limite <= 0 ||
+      !/^\d{4}-\d{2}$/.test(cambios.mes)
+    ) {
       return false;
     }
 
     const actual = this.listaPresupuestos();
 
     const duplicado = actual.some(
-      p => p.id !== id
-        && p.categoria.toLowerCase() === categoria.toLowerCase()
-        && p.mes === cambios.mes
+      p =>
+        p.id !== id &&
+        this.normalizar(p.categoria) === this.normalizar(categoria) &&
+        p.mes === cambios.mes
     );
 
     if (duplicado) {
@@ -171,9 +187,7 @@ export class PresupuestoService {
     return true;
   }
 
-  /**
-   * Elimina un presupuesto por su identificador.
-   */
+  /** Elimina un presupuesto por su identificador. */
   eliminarPresupuesto(id: number): boolean {
     if (!this.auth.sesion()) {
       return false;
@@ -185,7 +199,9 @@ export class PresupuestoService {
       return false;
     }
 
-    this.guardar(actual.filter(p => p.id !== id));
+    this.guardar(
+      actual.filter(p => p.id !== id)
+    );
 
     return true;
   }
@@ -202,7 +218,10 @@ export class PresupuestoService {
 
   /**
    * Recupera los presupuestos guardados.
-   * Si no existen, crea una copia de los datos de ejemplo.
+   *
+   * Visitantes: reciben los presupuestos de demostración.
+   * Usuarios nuevos: empiezan con una lista vacía.
+   * Usuarios existentes: recuperan sus presupuestos guardados.
    */
   private leerOCrear(email: string): Presupuesto[] {
     const enCache = this.cache.get(email);
@@ -221,10 +240,11 @@ export class PresupuestoService {
     }
 
     if (!Array.isArray(datos)) {
-      datos = PRESUPUESTOS_DEMO.map(p => ({ ...p }));
+      if (email === DEMO_EMAIL) {
+        datos = PRESUPUESTOS_DEMO.map(p => ({ ...p }));
+      } else {
+        datos = [];
 
-      // Los presupuestos de demostración no se guardan.
-      if (email !== DEMO_EMAIL) {
         try {
           localStorage.setItem(
             this.clave(email),

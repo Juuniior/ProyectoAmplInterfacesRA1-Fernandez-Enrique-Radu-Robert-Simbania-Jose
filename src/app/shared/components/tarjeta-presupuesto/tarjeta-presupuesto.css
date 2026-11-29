@@ -103,6 +103,48 @@
   color: #b42318;
 }
 
+/* Botones de gestión */
+
+.presupuesto__acciones {
+  display: flex;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #eceff1;
+}
+
+.presupuesto__boton {
+  flex: 1;
+  padding: 9px 12px;
+  border: 1px solid #dce2e6;
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.presupuesto__boton--editar {
+  color: #315d85;
+}
+
+.presupuesto__boton--editar:hover {
+  background: #edf4fa;
+}
+
+.presupuesto__boton--eliminar {
+  color: #b42318;
+}
+
+.presupuesto__boton--eliminar:hover {
+  background: #fdeeee;
+}
+
+.presupuesto__boton:focus-visible {
+  outline: 2px solid #315d85;
+  outline-offset: 3px;
+}
+
 @media (max-width: 480px) {
   .presupuesto {
     padding: 15px;

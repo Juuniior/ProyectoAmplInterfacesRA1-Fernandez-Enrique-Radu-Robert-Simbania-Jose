@@ -51,4 +51,26 @@
       {{ formatear(disponible) }} disponibles
     </strong>
   </div>
+
+  <div class="presupuesto__acciones">
+    <button
+      type="button"
+      class="presupuesto__boton presupuesto__boton--editar"
+      (click)="solicitarEdicion()"
+      [attr.aria-label]="'Editar presupuesto de ' + presupuesto.categoria"
+    >
+      <span aria-hidden="true">✏️</span>
+      Editar
+    </button>
+
+    <button
+      type="button"
+      class="presupuesto__boton presupuesto__boton--eliminar"
+      (click)="solicitarEliminacion()"
+      [attr.aria-label]="'Eliminar presupuesto de ' + presupuesto.categoria"
+    >
+      <span aria-hidden="true">🗑️</span>
+      Eliminar
+    </button>
+  </div>
 </article>

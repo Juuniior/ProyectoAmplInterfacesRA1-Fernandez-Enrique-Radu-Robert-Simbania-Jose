@@ -1,9 +1,11 @@
+
 <main class="informes">
   <section class="informes__cabecera">
     <div>
       <h1>Informes</h1>
       <p>Resumen de tus ingresos, gastos y facturas.</p>
     </div>
+
     <app-selector-periodo
       etiqueta="Periodo del informe"
       [opciones]="opcionesPeriodo"
@@ -13,17 +15,34 @@
   </section>
 
   <section class="informes__resumen" aria-label="Resumen del periodo">
-    <app-tarjeta-resumen titulo="Ingresos" tipo="ingreso" [importe]="totalIngresos()" />
-    <app-tarjeta-resumen titulo="Gastos" tipo="gasto" [importe]="totalGastos()" />
-    <app-tarjeta-resumen titulo="Saldo" tipo="saldo" [importe]="saldo()" />
+    <app-tarjeta-resumen
+      titulo="Ingresos"
+      tipo="ingreso"
+      [importe]="totalIngresos()"
+    />
+
+    <app-tarjeta-resumen
+      titulo="Gastos"
+      tipo="gasto"
+      [importe]="totalGastos()"
+    />
+
+    <app-tarjeta-resumen
+      titulo="Saldo"
+      tipo="saldo"
+      [importe]="saldo()"
+    />
   </section>
 
   @if (movimientosPeriodo().length === 0) {
-    <p class="informes__vacio" role="status">No hay movimientos en este periodo.</p>
+    <p class="informes__vacio" role="status">
+      No hay movimientos en este periodo.
+    </p>
   } @else {
     <div class="informes__categorias">
       <section class="informes__panel">
         <h2>Gastos por categoría</h2>
+
         @for (fila of gastosPorCategoria(); track fila.categoria) {
           <app-barra-categoria
             tipo="gasto"
@@ -34,12 +53,15 @@
             (seleccionada)="alternarCategoria('Gasto', $event)"
           />
         } @empty {
-          <p class="informes__vacio">Sin gastos en este periodo.</p>
+          <p class="informes__vacio">
+            Sin gastos en este periodo.
+          </p>
         }
       </section>
 
       <section class="informes__panel">
         <h2>Ingresos por categoría</h2>
+
         @for (fila of ingresosPorCategoria(); track fila.categoria) {
           <app-barra-categoria
             tipo="ingreso"
@@ -50,7 +72,9 @@
             (seleccionada)="alternarCategoria('Ingreso', $event)"
           />
         } @empty {
-          <p class="informes__vacio">Sin ingresos en este periodo.</p>
+          <p class="informes__vacio">
+            Sin ingresos en este periodo.
+          </p>
         }
       </section>
     </div>
@@ -58,7 +82,11 @@
 
   @if (seleccion(); as elegida) {
     <section class="informes__panel informes__detalle">
-      <h2>{{ elegida.tipo === 'Gasto' ? 'Gastos' : 'Ingresos' }} · {{ elegida.categoria }}</h2>
+      <h2>
+        {{ elegida.tipo === 'Gasto' ? 'Gastos' : 'Ingresos' }}
+        · {{ elegida.categoria }}
+      </h2>
+
       <table>
         <thead>
           <tr>
@@ -67,12 +95,15 @@
             <th class="informes__derecha">Importe</th>
           </tr>
         </thead>
+
         <tbody>
           @for (m of detalle(); track m.id) {
             <tr>
               <td>{{ m.fecha }}</td>
               <td>{{ m.concepto }}</td>
-              <td class="informes__derecha">{{ euros(m.importe) }}</td>
+              <td class="informes__derecha">
+                {{ euros(m.importe) }}
+              </td>
             </tr>
           }
         </tbody>
@@ -82,6 +113,7 @@
 
   <section class="informes__facturas">
     <h2>Estado de las facturas</h2>
+
     <div class="informes__resumen">
       @for (fila of facturasPorEstado(); track fila.estado) {
         <app-tarjeta-resumen
@@ -98,5 +130,181 @@
         />
       }
     </div>
+  </section>
+
+  <!-- Presupuestos mensuales -->
+  <section class="informes__presupuestos">
+
+    <div class="informes__presupuestos-cabecera">
+      <div>
+        <h2>Presupuestos mensuales</h2>
+        <p>Controla cuánto has gastado de tus límites mensuales.</p>
+      </div>
+
+      <button
+        type="button"
+        class="informes__boton informes__boton--nuevo"
+        (click)="abrirFormularioNuevo()"
+      >
+        <span aria-hidden="true">+</span>
+        Añadir presupuesto
+      </button>
+    </div>
+
+    @if (avisoPresupuesto) {
+      <p class="informes__aviso" role="status">
+        {{ avisoPresupuesto }}
+      </p>
+    }
+
+    <!-- Formulario de creación -->
+    @if (mostrarFormularioNuevo()) {
+      <form
+        class="informes__formulario-presupuesto"
+        (ngSubmit)="guardarNuevoPresupuesto()"
+      >
+        <h3>Nuevo presupuesto</h3>
+
+        <div class="informes__campo">
+          <label for="categoriaNueva">Categoría</label>
+          <input
+            id="categoriaNueva"
+            name="categoriaNueva"
+            type="text"
+            [(ngModel)]="categoriaNueva"
+            placeholder="Ej. Alimentación"
+            required
+          />
+        </div>
+
+        <div class="informes__campo">
+          <label for="limiteNuevo">Límite mensual (€)</label>
+          <input
+            id="limiteNuevo"
+            name="limiteNuevo"
+            type="number"
+            [(ngModel)]="limiteNuevo"
+            min="0.01"
+            step="0.01"
+            placeholder="Ej. 300"
+            required
+          />
+        </div>
+
+        <div class="informes__campo">
+          <label for="mesNuevo">Mes</label>
+          <input
+            id="mesNuevo"
+            name="mesNuevo"
+            type="month"
+            [(ngModel)]="mesNuevo"
+            required
+          />
+        </div>
+
+        <div class="informes__acciones-formulario">
+          <button
+            type="submit"
+            class="informes__boton informes__boton--guardar"
+          >
+            Crear presupuesto
+          </button>
+
+          <button
+            type="button"
+            class="informes__boton informes__boton--cancelar"
+            (click)="cancelarNuevoPresupuesto()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </form>
+    }
+
+    <!-- Lista de presupuestos -->
+    @if (presupuestosMesActual().length === 0) {
+      <p class="informes__vacio" role="status">
+        No hay presupuestos configurados para este mes.
+      </p>
+    } @else {
+      <div class="informes__presupuestos-lista">
+        @for (
+          presupuesto of presupuestosMesActual();
+          track presupuesto.id
+        ) {
+          <app-tarjeta-presupuesto
+            [presupuesto]="presupuesto"
+            [gastado]="gastoPresupuesto(
+              presupuesto.categoria,
+              presupuesto.mes
+            )"
+            (editar)="editarPresupuesto($event)"
+            (eliminar)="eliminarPresupuesto($event)"
+          />
+        }
+      </div>
+    }
+
+    <!-- Formulario de edición -->
+    @if (presupuestoEnEdicion(); as presupuesto) {
+      <form
+        class="informes__formulario-presupuesto"
+        (ngSubmit)="guardarEdicionPresupuesto()"
+      >
+        <h3>Editar presupuesto: {{ presupuesto.categoria }}</h3>
+
+        <div class="informes__campo">
+          <label for="categoriaEditada">Categoría</label>
+          <input
+            id="categoriaEditada"
+            name="categoriaEditada"
+            type="text"
+            [(ngModel)]="categoriaEditada"
+            required
+          />
+        </div>
+
+        <div class="informes__campo">
+          <label for="limiteEditado">Límite mensual (€)</label>
+          <input
+            id="limiteEditado"
+            name="limiteEditado"
+            type="number"
+            [(ngModel)]="limiteEditado"
+            min="0.01"
+            step="0.01"
+            required
+          />
+        </div>
+
+        <div class="informes__campo">
+          <label for="mesEditado">Mes</label>
+          <input
+            id="mesEditado"
+            name="mesEditado"
+            type="month"
+            [(ngModel)]="mesEditado"
+            required
+          />
+        </div>
+
+        <div class="informes__acciones-formulario">
+          <button
+            type="submit"
+            class="informes__boton informes__boton--guardar"
+          >
+            Guardar cambios
+          </button>
+
+          <button
+            type="button"
+            class="informes__boton informes__boton--cancelar"
+            (click)="cancelarEdicionPresupuesto()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </form>
+    }
   </section>
 </main>
