@@ -1,6 +1,6 @@
 # ContaLite
 
-Aplicación web desarrollada con **Angular** para gestionar de forma sencilla los ingresos, gastos y facturas de un usuario. El proyecto se realiza para el módulo **Ampliación de Desarrollo de Interfaces (RA1)** del ciclo de Desarrollo de Aplicaciones Multiplataforma.
+Aplicación web desarrollada con **Angular** para gestionar de forma sencilla los ingresos, gastos, facturas y presupuestos de un usuario. El proyecto se realiza para el módulo **Ampliación de Desarrollo de Interfaces (RA1)** del ciclo de Desarrollo de Aplicaciones Multiplataforma.
 
 **Autores:** Enrique Fernández, Robert Radu y José Simbaña.
 
@@ -8,7 +8,7 @@ Aplicación web desarrollada con **Angular** para gestionar de forma sencilla lo
 
 ## 1. Objetivo de la aplicación
 
-ContaLite permite llevar un control básico de la actividad económica desde una interfaz web. El usuario puede registrar ingresos y gastos, crear facturas, consultar su estado de cobro y visualizar resúmenes de su actividad.
+ContaLite permite llevar un control básico de la actividad económica desde una interfaz web. El usuario puede registrar ingresos y gastos, crear facturas, consultar su estado de cobro, establecer presupuestos mensuales y visualizar resúmenes de su actividad.
 
 La aplicación está organizada por páginas y componentes reutilizables. La navegación entre páginas se realiza mediante **Angular Router**.
 
@@ -19,6 +19,7 @@ La aplicación está organizada por páginas y componentes reutilizables. La nav
 - Muestra un resumen de ingresos, gastos y saldo.
 - Presenta los movimientos recientes.
 - Informa cuando se están utilizando datos de ejemplo.
+- Actualiza los indicadores cuando cambian los movimientos.
 
 ### Movimientos (`/movimientos`)
 
@@ -26,6 +27,7 @@ La aplicación está organizada por páginas y componentes reutilizables. La nav
 - Muestra los movimientos ordenados por fecha.
 - Permite filtrar por tipo de movimiento y eliminar registros.
 - Identifica los ingresos que proceden del cobro de una factura.
+- Relaciona los movimientos con las facturas correspondientes.
 
 ### Facturas (`/facturas`)
 
@@ -34,6 +36,8 @@ La aplicación está organizada por páginas y componentes reutilizables. La nav
 - Asigna una numeración correlativa por año.
 - Permite buscar y filtrar facturas por su estado.
 - Al registrar el cobro de una factura, crea el ingreso correspondiente en Movimientos.
+- Actualiza el estado de la factura según sus movimientos asociados.
+- No permite eliminar facturas que ya están pagadas.
 
 ### Informes (`/informes`)
 
@@ -41,12 +45,18 @@ La aplicación está organizada por páginas y componentes reutilizables. La nav
 - Permite consultar la información por periodo: histórico, mes o año.
 - Agrupa los movimientos por categoría y muestra su distribución.
 - Presenta el estado y los importes de las facturas.
+- Permite crear presupuestos mensuales asociados a categorías de gasto.
+- Muestra el importe gastado, el límite establecido y la cantidad disponible.
+- Permite editar y eliminar presupuestos.
+- Indica visualmente cuándo un presupuesto está cerca de su límite o lo ha superado.
 
 ### Acceso y registro (`/login` y ventana emergente)
 
 - Incluye formularios de inicio de sesión y creación de cuenta.
 - Valida los datos introducidos.
-- Permite navegar por toda la aplicación sin iniciar sesión en modo vista previa (con datos de demostración) y abre una ventana emergente (`ModalAcceso`) cuando el usuario intenta realizar una acción que requiere sesión.
+- Permite navegar por toda la aplicación sin iniciar sesión en modo vista previa, utilizando datos de demostración.
+- Abre una ventana emergente (`ModalAcceso`) cuando un visitante intenta realizar una acción que requiere sesión.
+- Mantiene los datos de cada usuario separados para evitar que una cuenta acceda a la información de otra.
 
 ## 3. Tecnologías utilizadas
 
@@ -69,14 +79,14 @@ src/
 ├── app/
 │   ├── core/
 │   │   ├── auth/          Autenticación, contrato del servicio y guard de rutas
-│   │   ├── interfaces/    Interfaces y modelos de Movimiento y Factura
-│   │   ├── services/      Servicios para gestionar movimientos y facturas
+│   │   ├── interfaces/    Interfaces y modelos de Movimiento, Factura y Presupuesto
+│   │   ├── services/      Servicios para gestionar movimientos, facturas y presupuestos
 │   │   └── utils/         Funciones auxiliares y cálculos de facturas e informes
 │   ├── features/
 │   │   ├── home/          Página de inicio
 │   │   ├── movimientos/   Gestión de ingresos y gastos
 │   │   ├── facturas/      Creación y gestión de facturas
-│   │   ├── informes/      Resúmenes e informes
+│   │   ├── informes/      Resúmenes, informes y presupuestos
 │   │   └── login/         Inicio de sesión y registro
 │   ├── shared/
 │   │   └── components/    Componentes visuales reutilizables
@@ -97,8 +107,11 @@ Los componentes presentacionales reciben información mediante propiedades de en
 | `SelectorPeriodo` | Permite elegir el periodo que se desea consultar. | `opciones`, `valor`, `etiqueta` (`@Input`); `valorCambiado` (`@Output`). |
 | `BotonCta` | Botón reutilizable para acciones destacadas. | `texto`, `variante`, `deshabilitado` (`@Input`). |
 | `ModalAcceso` | Ventana emergente para iniciar sesión o registrarse al pulsar acciones sin sesión. | `abierto`, `motivo`, `modoInicial` (`@Input`); `cerrado`, `sesionIniciada` (`@Output`). |
+| `TarjetaPresupuesto` | Muestra el estado de un presupuesto mensual, su gasto, límite, porcentaje utilizado y cantidad disponible. | `presupuesto`, `gastado` (`@Input`); `editar`, `eliminar` (`@Output`). |
 | `Header` | Cabecera y navegación principal de la aplicación. | Componente visual compartido. |
 | `Footer` | Pie de página compartido. | Componente visual compartido. |
+
+El componente `TarjetaPresupuesto` también calcula el porcentaje utilizado y muestra distintos estados: dentro del presupuesto, cerca del límite o presupuesto superado.
 
 Los detalles de las propiedades, métodos, eventos, ejemplos de uso y pruebas se explican en la documentación específica de cada funcionalidad, enlazada en el apartado 8.
 
@@ -166,7 +179,26 @@ Para ejecutar las pruebas configuradas con Vitest:
 npm test
 ```
 
-Las pruebas se encuentran junto a los componentes, servicios y utilidades, en archivos con extensión `.spec.ts`. Comprueban, entre otros aspectos, la creación de componentes, sus entradas y eventos, las validaciones de formularios, los cálculos y el comportamiento de los servicios.
+También se puede utilizar:
+
+```bash
+ng test
+```
+
+Las pruebas se encuentran junto a los componentes, servicios y utilidades, en archivos con extensión `.spec.ts`.
+
+Comprueban, entre otros aspectos:
+
+- La creación y funcionamiento de componentes.
+- Las propiedades, métodos y eventos.
+- Las validaciones de formularios.
+- Los cálculos de facturas e informes.
+- La gestión de movimientos, facturas y presupuestos.
+- La autenticación y persistencia de datos.
+- El aislamiento de información entre usuarios.
+- La navegación y el comportamiento de los componentes compartidos.
+
+En la última ejecución realizada durante el desarrollo se han superado **176 pruebas unitarias distribuidas en 24 archivos de pruebas**.
 
 ## 8. Documentación complementaria
 
@@ -179,11 +211,28 @@ En la carpeta `docs/` se amplía la explicación del funcionamiento y uso de las
 
 ## 9. Almacenamiento y alcance de la autenticación
 
-ContaLite es una aplicación de práctica que almacena información en el navegador. Los movimientos y las facturas se guardan localmente y se aíslan por cuenta. La sesión utiliza el almacenamiento de sesión del navegador.
+ContaLite es una aplicación de práctica que almacena información en el navegador. Los movimientos, las facturas y los presupuestos se guardan localmente y se aíslan por cuenta. La sesión utiliza el almacenamiento de sesión del navegador.
 
-El inicio de sesión y el registro se implementan mediante `AutenticacionLocal`. La contraseña no se almacena en texto plano: se guarda un hash derivado mediante PBKDF2-SHA256 con una sal aleatoria. No obstante, **esto no sustituye a un sistema de autenticación con servidor**. Al estar los datos en el navegador, esta implementación sirve para el alcance académico del proyecto, pero no debe considerarse una solución de seguridad para producción.
+La aplicación diferencia dos modos de funcionamiento:
 
-La primera vez que se utiliza una cuenta pueden aparecer registros de ejemplo para facilitar la prueba de las funcionalidades. Estos datos se identifican en la interfaz.
+**Visitantes sin sesión iniciada:**
+
+- Pueden navegar por todas las páginas.
+- Visualizan movimientos, facturas y presupuestos de demostración.
+- No pueden modificar los datos de demostración.
+- Cuando intentan crear, editar o eliminar información, se muestra la ventana emergente `ModalAcceso`.
+
+**Usuarios registrados:**
+
+- Cada cuenta dispone de sus propios movimientos, facturas y presupuestos.
+- Las cuentas nuevas comienzan con sus listas vacías.
+- Los datos se guardan de forma independiente utilizando el correo electrónico de cada usuario.
+- Al cerrar y volver a iniciar sesión, se recupera la información guardada de esa cuenta.
+- Los datos de una cuenta no se muestran a otros usuarios.
+
+El inicio de sesión y el registro se implementan mediante `AutenticacionLocal`. La contraseña no se almacena en texto plano: se guarda un hash derivado mediante PBKDF2-SHA256 con una sal aleatoria.
+
+No obstante, **esto no sustituye a un sistema de autenticación con servidor**. Al estar los datos en el navegador, esta implementación sirve para el alcance académico del proyecto, pero no debe considerarse una solución de seguridad para producción.
 
 ## 10. Rutas de la aplicación
 

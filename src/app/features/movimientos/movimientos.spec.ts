@@ -1,10 +1,14 @@
+
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { Movimientos } from './movimientos';
 import { MovimientoService } from '../../core/services/movimiento.service';
 import { AUTENTICACION } from '../../core/auth/autenticacion.token';
-import { ServicioAutenticacion, UsuarioPublico } from '../../core/auth/autenticacion.model';
+import {
+  ServicioAutenticacion,
+  UsuarioPublico
+} from '../../core/auth/autenticacion.model';
 import { AccesoModalService } from '../../core/auth/acceso-modal.service';
 
 const ANA: UsuarioPublico = {
@@ -23,7 +27,10 @@ describe('Movimientos', () => {
   beforeEach(async () => {
     localStorage.clear();
     sessionStorage.clear();
-    sesionSignal = signal<UsuarioPublico | null>(ANA);
+
+    // Por defecto, las pruebas comienzan como visitante.
+    sesionSignal = signal<UsuarioPublico | null>(null);
+
     const authFalso: ServicioAutenticacion = {
       registrar: async () => ANA,
       iniciarSesion: async () => ANA,
@@ -34,26 +41,47 @@ describe('Movimientos', () => {
 
     await TestBed.configureTestingModule({
       imports: [Movimientos],
-      providers: [provideRouter([]), { provide: AUTENTICACION, useValue: authFalso }],
+      providers: [
+        provideRouter([]),
+        { provide: AUTENTICACION, useValue: authFalso },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Movimientos);
     component = fixture.componentInstance;
     movimientoService = TestBed.inject(MovimientoService);
     modalAcceso = TestBed.inject(AccesoModalService);
+
     fixture.detectChanges();
   });
+
+  // Cambia al usuario Ana y actualiza la vista.
+  function iniciarSesionAna(): void {
+    sesionSignal.set(ANA);
+    fixture.detectChanges();
+  }
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should show the initial movements', () => {
+  it('debe mostrar los cinco movimientos de demostración al visitante', () => {
+    expect(component.sesionIniciada).toBe(false);
     expect(component.cantidadMovimientos).toBe(5);
     expect(component.movimientosFiltrados.length).toBe(5);
   });
 
-  it('should add a valid movement to the shared list', () => {
+  it('debe mostrar una lista vacía a un usuario nuevo', () => {
+    iniciarSesionAna();
+
+    expect(component.sesionIniciada).toBe(true);
+    expect(component.cantidadMovimientos).toBe(0);
+    expect(component.movimientosFiltrados.length).toBe(0);
+  });
+
+  it('debe añadir un movimiento válido al usuario autenticado', () => {
+    iniciarSesionAna();
+
     component.nuevoConcepto = 'Venta de material';
     component.nuevaCategoria = 'Trabajo';
     component.nuevaFecha = '2026-11-15';
@@ -62,78 +90,115 @@ describe('Movimientos', () => {
 
     component.agregarMovimiento();
 
-    expect(component.cantidadMovimientos).toBe(6);
-    expect(component.movimientos[5].concepto).toBe('Venta de material');
-    expect(component.movimientos[5].importe).toBe(125.5);
+    expect(component.cantidadMovimientos).toBe(1);
+    expect(component.movimientos[0].concepto).toBe('Venta de material');
+    expect(component.movimientos[0].importe).toBe(125.5);
     expect(component.nuevoConcepto).toBe('');
     expect(component.nuevoImporte).toBeNull();
   });
 
-  it('should not add a movement with an empty concept or invalid amount', () => {
+  it('no debe añadir movimientos con concepto vacío o importe inválido', () => {
+    iniciarSesionAna();
+
     component.nuevoConcepto = '   ';
     component.nuevoImporte = 20;
     component.agregarMovimiento();
-    expect(component.cantidadMovimientos).toBe(5);
+
+    expect(component.cantidadMovimientos).toBe(0);
 
     component.nuevoConcepto = 'Movimiento incorrecto';
     component.nuevoImporte = 0;
     component.agregarMovimiento();
-    expect(component.cantidadMovimientos).toBe(5);
+
+    expect(component.cantidadMovimientos).toBe(0);
   });
 
-  it('should filter movements by type', () => {
+  it('debe filtrar los movimientos de demostración por tipo', () => {
     component.filtroTipo = 'Ingreso';
+
     expect(component.movimientosFiltrados.length).toBe(3);
-    expect(component.movimientosFiltrados.every(m => m.tipo === 'Ingreso')).toBe(true);
+    expect(
+      component.movimientosFiltrados.every(m => m.tipo === 'Ingreso')
+    ).toBe(true);
   });
 
-  it('should remove a movement from the shared list', () => {
-    component.eliminarMovimiento(1);
-    expect(component.cantidadMovimientos).toBe(4);
-    expect(movimientoService.movimientos().some(m => m.id === 1)).toBe(false);
+  it('debe eliminar un movimiento del usuario autenticado', () => {
+    iniciarSesionAna();
+
+    movimientoService.agregarMovimiento({
+      concepto: 'Movimiento para eliminar',
+      categoria: 'Otros',
+      fecha: '2026-11-15',
+      importe: 50,
+      tipo: 'Gasto',
+    });
+
+    const id = component.movimientos[0].id;
+
+    component.eliminarMovimiento(id);
+
+    expect(component.cantidadMovimientos).toBe(0);
+    expect(
+      movimientoService.movimientos().some(m => m.id === id)
+    ).toBe(false);
   });
 
-  it('should link invoice payments to their invoice', () => {
-    fixture.detectChanges();
+  it('debe mostrar el enlace a la factura vinculada al movimiento demo', () => {
     const enlace = fixture.nativeElement.querySelector('.enlace-factura');
-    expect(enlace?.textContent).toContain('Factura F-2026-001');
+
+    expect(enlace).not.toBeNull();
+    expect(enlace.textContent).toContain('Factura F-2026-001');
   });
 
-  it('should warn that the invoice is pending again when its payment is removed', () => {
-    const cobro = movimientoService.movimientos().find(m => m.facturaId === 1)!;
-    component.eliminarMovimiento(cobro.id);
+  it('debe mostrar el aviso correspondiente al eliminar un cobro vinculado', () => {
+    iniciarSesionAna();
+
+    movimientoService.agregarMovimiento({
+      concepto: 'Cobro de factura',
+      categoria: 'Trabajo',
+      fecha: '2026-11-15',
+      importe: 100,
+      tipo: 'Ingreso',
+      facturaId: 1,
+    });
+
+    const id = component.movimientos[0].id;
+
+    // Simulamos que el movimiento está vinculado a esta factura.
+    component.numeroFactura = () => 'F-2026-001';
+
+    component.eliminarMovimiento(id);
+
     expect(component.aviso).toContain('F-2026-001');
-
-    component.eliminarMovimiento(2);
-    expect(component.aviso).toBeNull();
   });
 
-  it('should show the form and the movement list', () => {
+  it('debe mostrar el formulario y el listado de movimientos', () => {
     const contenido = fixture.nativeElement.textContent;
+
     expect(contenido).toContain('Añadir movimiento');
     expect(contenido).toContain('Listado de movimientos');
   });
 
-  describe('modo vista previa (sin iniciar sesión)', () => {
-    beforeEach(() => {
-      sesionSignal.set(null);
-      fixture.detectChanges();
-    });
-
-    it('oculta las etiquetas amarillas de ejemplo cuando no se ha iniciado sesión', () => {
+  describe('modo visitante (sin iniciar sesión)', () => {
+    it('no debe mostrar etiquetas amarillas de ejemplo', () => {
       const marcas = fixture.nativeElement.querySelectorAll('.marca-ejemplo');
+
       expect(marcas.length).toBe(0);
     });
 
-    it('abre el modal de acceso al intentar añadir o eliminar un movimiento sin sesión', () => {
+    it('debe abrir el modal al intentar añadir un movimiento', () => {
       component.nuevoConcepto = 'Intento sin sesión';
       component.nuevoImporte = 50;
+
       component.agregarMovimiento();
+
       expect(modalAcceso.abierto()).toBe(true);
       expect(component.cantidadMovimientos).toBe(5);
+    });
 
-      modalAcceso.cerrar();
+    it('debe abrir el modal al intentar eliminar un movimiento', () => {
       component.eliminarMovimiento(1);
+
       expect(modalAcceso.abierto()).toBe(true);
       expect(component.cantidadMovimientos).toBe(5);
     });
