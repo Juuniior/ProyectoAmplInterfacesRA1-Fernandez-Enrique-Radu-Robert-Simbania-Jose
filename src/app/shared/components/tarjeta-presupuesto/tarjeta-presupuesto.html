@@ -1,0 +1,54 @@
+
+<article class="presupuesto">
+  <div class="presupuesto__cabecera">
+    <h3>{{ presupuesto.categoria }}</h3>
+
+    <span
+      class="presupuesto__estado"
+      [class.presupuesto__estado--aviso]="cercaDelLimite"
+      [class.presupuesto__estado--superado]="superado"
+    >
+      {{ estado }}
+    </span>
+  </div>
+
+  <div class="presupuesto__importes">
+    <div>
+      <strong class="presupuesto__gastado">
+        {{ formatear(gastado) }}
+      </strong>
+      <span>Gastados</span>
+    </div>
+
+    <div class="presupuesto__limite">
+      <strong>{{ formatear(presupuesto.limite) }}</strong>
+      <span>Presupuesto mensual</span>
+    </div>
+  </div>
+
+  <div
+    class="presupuesto__barra"
+    role="progressbar"
+    [attr.aria-valuenow]="porcentaje"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    [attr.aria-label]="'Presupuesto de ' + presupuesto.categoria"
+  >
+    <div
+      class="presupuesto__progreso"
+      [class.presupuesto__progreso--aviso]="cercaDelLimite"
+      [class.presupuesto__progreso--superado]="superado"
+      [style.width.%]="porcentaje"
+    ></div>
+  </div>
+
+  <div class="presupuesto__pie">
+    <span>{{ porcentaje | number:'1.0-0' }} % utilizado</span>
+
+    <strong
+      [class.presupuesto__disponible--negativo]="disponible < 0"
+    >
+      {{ formatear(disponible) }} disponibles
+    </strong>
+  </div>
+</article>

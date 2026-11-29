@@ -1,0 +1,115 @@
+
+.presupuesto {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: var(--color-superficie, #ffffff);
+  border: 1px solid var(--color-borde, #e5e7eb);
+  border-radius: 14px;
+}
+
+.presupuesto__cabecera,
+.presupuesto__importes,
+.presupuesto__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.presupuesto__cabecera h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.presupuesto__estado {
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #e8f5ed;
+  color: #237a46;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.presupuesto__estado--aviso {
+  background: #fff3dc;
+  color: #9a6200;
+}
+
+.presupuesto__estado--superado {
+  background: #fde8e7;
+  color: #b42318;
+}
+
+.presupuesto__importes > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.presupuesto__gastado {
+  font-size: 23px;
+  color: #237a46;
+}
+
+.presupuesto__limite {
+  text-align: right;
+}
+
+.presupuesto__limite strong {
+  font-size: 16px;
+}
+
+.presupuesto__importes span {
+  color: #737b86;
+  font-size: 12px;
+}
+
+.presupuesto__barra {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e9edf0;
+}
+
+.presupuesto__progreso {
+  height: 100%;
+  border-radius: inherit;
+  background: #26966b;
+  transition: width 0.3s ease;
+}
+
+.presupuesto__progreso--aviso {
+  background: #d99a25;
+}
+
+.presupuesto__progreso--superado {
+  background: #d94841;
+}
+
+.presupuesto__pie {
+  color: #737b86;
+  font-size: 12px;
+}
+
+.presupuesto__pie strong {
+  color: #237a46;
+  text-align: right;
+}
+
+.presupuesto__pie .presupuesto__disponible--negativo {
+  color: #b42318;
+}
+
+@media (max-width: 480px) {
+  .presupuesto {
+    padding: 15px;
+  }
+
+  .presupuesto__cabecera {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
