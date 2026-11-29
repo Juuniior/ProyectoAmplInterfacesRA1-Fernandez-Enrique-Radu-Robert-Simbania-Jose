@@ -2,7 +2,7 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { AUTENTICACION } from '../auth/autenticacion.token';
 import { Presupuesto } from '../interfaces/presupuesto.interface';
-import { DEMO_EMAIL } from './movimiento.service';
+import { DEMO_EMAIL, MovimientoService } from './movimiento.service';
 
 /**
  * Presupuestos de demostración.
@@ -52,6 +52,8 @@ export class PresupuestoService {
 
   private readonly auth = inject(AUTENTICACION);
 
+  private readonly movimientoService = inject(MovimientoService);
+
   /** Caché de presupuestos separados por usuario. */
   private readonly cache = new Map<string, Presupuesto[]>();
 
@@ -70,6 +72,16 @@ export class PresupuestoService {
 
   /** Devuelve los presupuestos actuales como señal de solo lectura. */
   readonly presupuestos = this.listaPresupuestos.asReadonly();
+
+  calcularGasto(categoria: string, mes: string): number {
+  return this.movimientoService.movimientos()
+    .filter(movimiento =>
+      movimiento.tipo === 'Gasto' &&
+      movimiento.categoria.toLowerCase() === categoria.toLowerCase() &&
+      movimiento.fecha.startsWith(mes)
+    )
+    .reduce((total, movimiento) => total + movimiento.importe, 0);
+}
 
   /**
    * Añade un presupuesto.
