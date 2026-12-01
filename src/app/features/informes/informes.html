@@ -4,14 +4,38 @@
     <div>
       <h1>Informes</h1>
       <p>Resumen de tus ingresos, gastos y facturas.</p>
+      <!-- Solo se ve al imprimir -->
+      <p class="informes__solo-impresion">
+        Periodo: {{ etiquetaPeriodo() }} · Generado el {{ fechaInforme() }}
+      </p>
     </div>
 
-    <app-selector-periodo
-      etiqueta="Periodo del informe"
-      [opciones]="opcionesPeriodo"
-      [valor]="periodo()"
-      (valorCambiado)="cambiarPeriodo($event)"
-    />
+    <div class="informes__herramientas">
+      <app-selector-periodo
+        etiqueta="Periodo del informe"
+        [opciones]="opcionesPeriodo"
+        [valor]="periodo()"
+        (valorCambiado)="cambiarPeriodo($event)"
+      />
+
+      <div class="informes__exportar" role="group" aria-label="Exportar informe">
+        <button
+          type="button"
+          class="informes__boton informes__boton--secundario"
+          [disabled]="movimientosPeriodo().length === 0"
+          (click)="exportarCsv()"
+        >
+          Descargar CSV
+        </button>
+        <button
+          type="button"
+          class="informes__boton informes__boton--secundario"
+          (click)="imprimir()"
+        >
+          Imprimir / PDF
+        </button>
+      </div>
+    </div>
   </section>
 
   <section class="informes__resumen" aria-label="Resumen del periodo">
@@ -33,6 +57,31 @@
       [importe]="saldo()"
     />
   </section>
+
+  <div class="informes__graficas">
+    <section class="informes__panel">
+      <h2>Evolución mensual</h2>
+      <p class="informes__nota">
+        Últimos {{ mesesEvolucion }} meses. No depende del periodo elegido.
+      </p>
+      <app-grafico-mensual [meses]="evolucionMensual()" />
+    </section>
+
+    <section class="informes__panel">
+      <h2>Reparto de los gastos</h2>
+      <p class="informes__nota">{{ etiquetaPeriodo() }}. Pulsa una categoría para ver sus movimientos.</p>
+      @if (segmentosGasto().length > 0) {
+        <app-grafico-donut
+          textoCentral="Gastos"
+          [segmentos]="segmentosGasto()"
+          [activa]="gastoSeleccionado()"
+          (seleccionada)="alternarCategoria('Gasto', $event)"
+        />
+      } @else {
+        <p class="informes__vacio">Sin gastos en este periodo.</p>
+      }
+    </section>
+  </div>
 
   @if (movimientosPeriodo().length === 0) {
     <p class="informes__vacio" role="status">

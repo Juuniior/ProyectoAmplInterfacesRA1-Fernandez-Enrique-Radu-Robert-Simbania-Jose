@@ -152,6 +152,82 @@ describe('Informes', () => {
       expect(componente.tipoTarjetaEstado('Vencida')).toBe('gasto');
       expect(componente.tipoTarjetaEstado('Pendiente')).toBe('saldo');
     });
+    it('la evolución mensual tiene los últimos 6 meses y cuadra con el total', () => {
+      const meses = componente.evolucionMensual();
+      expect(meses).toHaveLength(6);
+      expect(meses[5].mes).toBe('2026-11');
+      const gastos = meses.reduce((suma, m) => suma + m.gastos, 0);
+      expect(gastos).toBe(componente.totalGastos());
+      expect(html().querySelectorAll('.grafico__grupo')).toHaveLength(6);
+    });
+
+    it('el gráfico circular reparte los gastos del periodo', () => {
+      const segmentos = componente.segmentosGasto();
+      expect(segmentos.map((s) => s.etiqueta)).toEqual(['Vivienda', 'Alimentación']);
+      expect(new Set(segmentos.map((s) => s.color)).size).toBe(2);
+      expect(html().querySelectorAll('.donut__arco')).toHaveLength(2);
+    });
+
+    it('al pulsar una categoría en el gráfico circular abre su detalle', async () => {
+      const fila = html().querySelector('.donut__fila') as HTMLButtonElement;
+      fila.click();
+      await refrescar();
+      expect(componente.seleccion()).toEqual({ tipo: 'Gasto', categoria: 'Vivienda' });
+      expect(componente.gastoSeleccionado()).toBe('Vivienda');
+      expect(html().querySelector('.informes__detalle')).not.toBeNull();
+    });
+
+    it('cada categoría conserva su color al cambiar de periodo', async () => {
+      const antes = new Map(componente.segmentosGasto().map((s) => [s.etiqueta, s.color]));
+      componente.cambiarPeriodo('mes');
+      await refrescar();
+      for (const s of componente.segmentosGasto()) {
+        expect(s.color).toBe(antes.get(s.etiqueta));
+      }
+    });
+
+    it('"Descargar CSV" descarga los movimientos del periodo', async () => {
+      const crearUrl = vi.fn(() => 'blob:prueba');
+      const liberarUrl = vi.fn();
+      const ventana = html().ownerDocument.defaultView!;
+      const urlOriginal = { crear: ventana.URL.createObjectURL, liberar: ventana.URL.revokeObjectURL };
+      ventana.URL.createObjectURL = crearUrl;
+      ventana.URL.revokeObjectURL = liberarUrl;
+      const pulsado = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+      try {
+        componente.exportarCsv();
+        expect(crearUrl).toHaveBeenCalledTimes(1);
+        const archivo = (crearUrl.mock.calls[0] as unknown as [Blob])[0];
+        const contenido = await archivo.text();
+        expect(contenido).toContain('Fecha;Tipo;Categoría;Concepto;Importe (€)');
+        expect(contenido.trim().split('\r\n')).toHaveLength(componente.movimientosPeriodo().length + 1);
+        const enlace = pulsado.mock.contexts[0] as HTMLAnchorElement;
+        expect(enlace.download).toBe('informe-contalite-todo-2026-11-18.csv');
+        expect(liberarUrl).toHaveBeenCalledWith('blob:prueba');
+      } finally {
+        ventana.URL.createObjectURL = urlOriginal.crear;
+        ventana.URL.revokeObjectURL = urlOriginal.liberar;
+        pulsado.mockRestore();
+      }
+    });
+
+    it('"Imprimir / PDF" abre el diálogo de impresión', () => {
+      const ventana = html().ownerDocument.defaultView!;
+      const imprimir = vi.spyOn(ventana, 'print').mockImplementation(() => {});
+      const boton = Array.from(html().querySelectorAll<HTMLButtonElement>('.informes__exportar button')).find(
+        (b) => b.textContent?.includes('Imprimir'),
+      )!;
+      boton.click();
+      expect(imprimir).toHaveBeenCalledTimes(1);
+      imprimir.mockRestore();
+    });
+
+    it('el informe impreso indica el periodo y la fecha', () => {
+      expect(normal(html().querySelector('.informes__solo-impresion')?.textContent)).toBe(
+        'Periodo: Todo · Generado el 18/11/2026',
+      );
+    });
   });
 
   describe('sin movimientos en el periodo', () => {
@@ -164,6 +240,16 @@ describe('Informes', () => {
       );
       expect(html().querySelectorAll('.barra')).toHaveLength(0);
       expect(texto()).toContain('0,00 €');
+      expect(html().querySelectorAll('.donut__arco')).toHaveLength(0);
+      expect(texto()).toContain('Sin gastos en este periodo.');
+    });
+
+    it('con el periodo vacío no se puede descargar el CSV', async () => {
+      await crear(new Date(2027, 2, 1, 12));
+      componente.cambiarPeriodo('mes');
+      await refrescar();
+      const boton = html().querySelector('.informes__exportar button') as HTMLButtonElement;
+      expect(boton.disabled).toBe(true);
     });
   });
 });

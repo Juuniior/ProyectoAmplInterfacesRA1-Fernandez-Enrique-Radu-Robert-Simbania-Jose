@@ -1,5 +1,5 @@
 
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DOCUMENT, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { Movimiento } from '../../core/interfaces/movimiento.interface';
@@ -16,7 +16,10 @@ import { aFechaIso } from '../../core/utils/calculos-factura';
 import {
   Periodo,
   agruparPorCategoria,
+  agruparPorMes,
+  asignarColores,
   filtrarPorPeriodo,
+  generarCsv,
   resumirFacturas,
   sumarPorTipo,
 } from '../../core/utils/calculos-informe';
@@ -35,6 +38,11 @@ import {
 } from '../../shared/components/tarjeta-resumen/tarjeta-resumen';
 
 import { TarjetaPresupuesto } from '../../shared/components/tarjeta-presupuesto/tarjeta-presupuesto';
+import { GraficoMensual } from '../../shared/components/grafico-mensual/grafico-mensual';
+import {
+  GraficoDonut,
+  SegmentoDonut,
+} from '../../shared/components/grafico-donut/grafico-donut';
 
 /** Categoría elegida para ver su detalle. */
 interface Seleccion {
@@ -57,7 +65,9 @@ interface Seleccion {
     SelectorPeriodo,
     TarjetaResumen,
     BarraCategoria,
-    TarjetaPresupuesto
+    TarjetaPresupuesto,
+    GraficoMensual,
+    GraficoDonut,
   ],
   templateUrl: './informes.html',
   styleUrl: './informes.css',
@@ -70,6 +80,10 @@ export class Informes {
 
   private readonly auth = inject(AUTENTICACION);
   private readonly modalAcceso = inject(AccesoModalService);
+  private readonly documento = inject(DOCUMENT);
+
+  /** Número de meses de la gráfica de evolución. */
+  readonly mesesEvolucion = 6;
 
   /** Opciones disponibles para filtrar los informes. */
   readonly opcionesPeriodo: OpcionSelector[] = [
@@ -148,6 +162,80 @@ export class Informes {
   readonly gastosPorCategoria = computed(() =>
     agruparPorCategoria(this.movimientosPeriodo(), 'Gasto')
   );
+
+  // --------------------------------------------------
+  // GRÁFICAS
+  // --------------------------------------------------
+
+  /** Ingresos y gastos de los últimos meses. */
+  readonly evolucionMensual = computed(() =>
+    agruparPorMes(
+      this.movimientoService.movimientos(),
+      this.hoy(),
+      this.mesesEvolucion
+    )
+  );
+
+  /** Color de cada categoría de gasto. */
+  private readonly coloresGasto = computed(() =>
+    asignarColores(
+      agruparPorCategoria(this.movimientoService.movimientos(), 'Gasto')
+        .map(fila => fila.categoria)
+    )
+  );
+
+  /** Datos del gráfico circular de gastos. */
+  readonly segmentosGasto = computed<SegmentoDonut[]>(() =>
+    this.gastosPorCategoria().map(fila => ({
+      etiqueta: fila.categoria,
+      importe: fila.importe,
+      color: this.coloresGasto().get(fila.categoria) ?? '#9e9e9e',
+    }))
+  );
+
+  /** Categoría de gasto seleccionada. */
+  readonly gastoSeleccionado = computed(() => {
+    const elegida = this.seleccion();
+    return elegida?.tipo === 'Gasto' ? elegida.categoria : null;
+  });
+
+  // --------------------------------------------------
+  // EXPORTAR
+  // --------------------------------------------------
+
+  /** Nombre del periodo elegido. */
+  readonly etiquetaPeriodo = computed(() =>
+    this.opcionesPeriodo.find(o => o.valor === this.periodo())?.etiqueta ?? ''
+  );
+
+  /** Fecha de hoy en formato DD/MM/AAAA. */
+  readonly fechaInforme = computed(() =>
+    this.hoy().split('-').reverse().join('/')
+  );
+
+  /** Descarga los movimientos del periodo en un archivo CSV. */
+  exportarCsv(): void {
+    const ventana = this.documento.defaultView;
+    if (!ventana || this.movimientosPeriodo().length === 0) {
+      return;
+    }
+
+    const csv = generarCsv(this.movimientosPeriodo());
+    const archivo = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = ventana.URL.createObjectURL(archivo);
+
+    const enlace = this.documento.createElement('a');
+    enlace.href = url;
+    enlace.download = `informe-contalite-${this.periodo()}-${this.hoy()}.csv`;
+    enlace.click();
+
+    ventana.URL.revokeObjectURL(url);
+  }
+
+  /** Abre la ventana de imprimir (desde ahí se puede guardar como PDF). */
+  imprimir(): void {
+    this.documento.defaultView?.print();
+  }
 
   // --------------------------------------------------
   // INFORMES DE FACTURAS

@@ -44,6 +44,9 @@ La aplicación está organizada por páginas y componentes reutilizables. La nav
 - Resume ingresos, gastos y saldo.
 - Permite consultar la información por periodo: histórico, mes o año.
 - Agrupa los movimientos por categoría y muestra su distribución.
+- Dibuja una gráfica de barras con la evolución de ingresos y gastos de los últimos 6 meses.
+- Muestra un gráfico circular con el reparto de los gastos por categoría.
+- Permite descargar los movimientos del periodo en CSV e imprimir el informe o guardarlo como PDF.
 - Presenta el estado y los importes de las facturas.
 - Permite crear presupuestos mensuales asociados a categorías de gasto.
 - Muestra el importe gastado, el límite establecido y la cantidad disponible.
@@ -107,6 +110,8 @@ Los componentes presentacionales reciben información mediante propiedades de en
 | `SelectorPeriodo` | Permite elegir el periodo que se desea consultar. | `opciones`, `valor`, `etiqueta` (`@Input`); `valorCambiado` (`@Output`). |
 | `BotonCta` | Botón reutilizable para acciones destacadas. | `texto`, `variante`, `deshabilitado` (`@Input`). |
 | `ModalAcceso` | Ventana emergente para iniciar sesión o registrarse al pulsar acciones sin sesión. | `abierto`, `motivo`, `modoInicial` (`@Input`); `cerrado`, `sesionIniciada` (`@Output`). |
+| `GraficoMensual` | Gráfico de barras con los ingresos y gastos de cada mes. | `meses` (`@Input`). |
+| `GraficoDonut` | Gráfico circular con los gastos por categoría. | `segmentos`, `textoCentral`, `activa` (`@Input`); `seleccionada` (`@Output`). |
 | `TarjetaPresupuesto` | Muestra el estado de un presupuesto mensual, su gasto, límite, porcentaje utilizado y cantidad disponible. | `presupuesto`, `gastado` (`@Input`); `editar`, `eliminar` (`@Output`). |
 | `Header` | Cabecera y navegación principal de la aplicación. | Componente visual compartido. |
 | `Footer` | Pie de página compartido. | Componente visual compartido. |
@@ -248,4 +253,4 @@ La ruta raíz (`/`) redirige a `/home`. Las rutas desconocidas también redirige
 
 ---
 
-**Proyecto académico — Ampliación de Desarrollo de Interfaces, RA1.**
+**Proyecto académico — Ampliación de Desarrollo de Interfaces, RA1.**

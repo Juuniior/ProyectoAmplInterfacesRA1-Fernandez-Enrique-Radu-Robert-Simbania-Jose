@@ -1,0 +1,120 @@
+.grafico {
+  margin: 0;
+  font-family: 'Segoe UI', sans-serif;
+  color: #263238;
+}
+
+.grafico__leyenda {
+  display: flex;
+  gap: 18px;
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 13px;
+  color: #455a64;
+}
+
+.grafico__leyenda li {
+  display: flex;
+  align-items: center;
+}
+
+.grafico__muestra {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.grafico__muestra--ingreso {
+  background-color: #43a047;
+}
+.grafico__muestra--gasto {
+  background-color: #e53935;
+}
+
+.grafico__lienzo {
+  position: relative;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.grafico__rejilla {
+  stroke: #eceff1;
+  stroke-width: 1;
+}
+
+.grafico__base {
+  stroke: #b0bec5;
+  stroke-width: 1;
+}
+
+.grafico__eje {
+  font-size: 12px;
+  fill: #607d8b;
+}
+
+.grafico__grupo:hover .grafico__mes {
+  fill: #263238;
+  font-weight: 600;
+}
+
+.grafico__fondo {
+  fill: transparent;
+}
+.grafico__grupo:hover .grafico__fondo {
+  fill: #f5f7f8;
+}
+
+.grafico__barra--ingreso {
+  fill: #43a047;
+}
+.grafico__barra--gasto {
+  fill: #e53935;
+}
+
+/* Tabla oculta */
+.grafico__tabla {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Móvil */
+@media (max-width: 520px) {
+  .grafico__eje {
+    font-size: 22px;
+  }
+}
+
+@media print {
+  .grafico__tabla {
+    position: static;
+    width: 100%;
+    height: auto;
+    clip: auto;
+    margin-top: 12px;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .grafico__tabla caption {
+    text-align: left;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .grafico__tabla th,
+  .grafico__tabla td {
+    padding: 4px 6px;
+    border-bottom: 1px solid #cfd8dc;
+    text-align: left;
+  }
+}

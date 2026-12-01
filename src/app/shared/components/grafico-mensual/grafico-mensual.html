@@ -1,0 +1,100 @@
+<figure class="grafico">
+  <ul class="grafico__leyenda" aria-hidden="true">
+    <li><span class="grafico__muestra grafico__muestra--ingreso"></span>Ingresos</li>
+    <li><span class="grafico__muestra grafico__muestra--gasto"></span>Gastos</li>
+  </ul>
+
+  <div class="grafico__lienzo">
+    <svg [attr.viewBox]="'0 0 ' + ancho + ' ' + alto" role="img" [attr.aria-label]="descripcion">
+      @for (marca of marcas; track marca.y) {
+        <line
+          class="grafico__rejilla"
+          [attr.x1]="margen.izquierda"
+          [attr.x2]="ancho - margen.derecha"
+          [attr.y1]="marca.y"
+          [attr.y2]="marca.y"
+        />
+        <text
+          class="grafico__eje"
+          [attr.x]="margen.izquierda - 8"
+          [attr.y]="marca.y"
+          dy="0.35em"
+          text-anchor="end"
+        >
+          {{ marca.texto }}
+        </text>
+      }
+
+      @for (grupo of grupos; track grupo.fila.mes) {
+        <g class="grafico__grupo">
+          <title>{{ textoMes(grupo.fila) }}</title>
+          <rect
+            class="grafico__fondo"
+            [attr.x]="grupo.x + 2"
+            [attr.y]="margen.arriba"
+            [attr.width]="anchoGrupo - 4"
+            [attr.height]="base - margen.arriba"
+            rx="6"
+          />
+          <rect
+            class="grafico__barra--ingreso"
+            [attr.x]="grupo.ingreso.x"
+            [attr.y]="grupo.ingreso.y"
+            [attr.width]="grupo.ingreso.ancho"
+            [attr.height]="grupo.ingreso.alto"
+            rx="3"
+          />
+          <rect
+            class="grafico__barra--gasto"
+            [attr.x]="grupo.gasto.x"
+            [attr.y]="grupo.gasto.y"
+            [attr.width]="grupo.gasto.ancho"
+            [attr.height]="grupo.gasto.alto"
+            rx="3"
+          />
+          <text
+            class="grafico__eje grafico__mes"
+            [attr.x]="grupo.centro"
+            [attr.y]="base + 20"
+            text-anchor="middle"
+          >
+            {{ grupo.fila.etiqueta }}
+          </text>
+        </g>
+      }
+
+      <line
+        class="grafico__base"
+        [attr.x1]="margen.izquierda"
+        [attr.x2]="ancho - margen.derecha"
+        [attr.y1]="base"
+        [attr.y2]="base"
+      />
+    </svg>
+  </div>
+
+  <!-- Tabla con los mismos datos (solo se ve al imprimir) -->
+  <table class="grafico__tabla">
+    <caption>
+      Ingresos y gastos por mes
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Mes</th>
+        <th scope="col">Ingresos</th>
+        <th scope="col">Gastos</th>
+        <th scope="col">Saldo</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (fila of meses; track fila.mes) {
+        <tr>
+          <th scope="row">{{ fila.etiqueta }}</th>
+          <td>{{ euros(fila.ingresos) }}</td>
+          <td>{{ euros(fila.gastos) }}</td>
+          <td>{{ euros(fila.ingresos - fila.gastos) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</figure>

@@ -1,0 +1,45 @@
+<figure class="donut">
+  <svg viewBox="0 0 180 180" role="img" [attr.aria-label]="descripcion">
+    <g transform="rotate(-90 90 90)">
+      <circle class="donut__pista" cx="90" cy="90" [attr.r]="radio" />
+      @for (arco of arcos; track arco.etiqueta) {
+        <circle
+          class="donut__arco"
+          [class.donut__arco--apagado]="activa !== null && activa !== arco.etiqueta"
+          cx="90"
+          cy="90"
+          [attr.r]="radio"
+          [attr.stroke]="arco.color"
+          [attr.stroke-dasharray]="arco.trazo"
+          [attr.stroke-dashoffset]="arco.desfase"
+          (click)="seleccionada.emit(arco.etiqueta)"
+        >
+          <title>
+            {{ arco.etiqueta }}: {{ euros(arco.importe) }} ({{ porcentajeTexto(arco.porcentaje) }})
+          </title>
+        </circle>
+      }
+    </g>
+    <text class="donut__total" x="90" y="88" text-anchor="middle">{{ totalTexto }}</text>
+    <text class="donut__subtitulo" x="90" y="108" text-anchor="middle">{{ textoCentral }}</text>
+  </svg>
+
+  <ul class="donut__leyenda">
+    @for (arco of arcos; track arco.etiqueta) {
+      <li>
+        <button
+          type="button"
+          class="donut__fila"
+          [class.donut__fila--activa]="activa === arco.etiqueta"
+          [attr.aria-pressed]="activa === arco.etiqueta"
+          (click)="seleccionada.emit(arco.etiqueta)"
+        >
+          <span class="donut__muestra" [style.background-color]="arco.color"></span>
+          <span class="donut__etiqueta">{{ arco.etiqueta }}</span>
+          <span class="donut__porcentaje">{{ porcentajeTexto(arco.porcentaje) }}</span>
+          <span class="donut__importe">{{ euros(arco.importe) }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+</figure>

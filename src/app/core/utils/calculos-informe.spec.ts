@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { Factura } from '../interfaces/factura.interface';
 import { Movimiento } from '../interfaces/movimiento.interface';
 import {
+  COLOR_RESTO,
+  COLORES_CATEGORIA,
   agruparPorCategoria,
+  agruparPorMes,
+  asignarColores,
+  etiquetaMes,
+  generarCsv,
   filtrarPorPeriodo,
   resumirFacturas,
   sumarPorTipo,
@@ -133,5 +139,80 @@ describe('resumirFacturas', () => {
     const [, vencida, pagada] = resumirFacturas([factura(1, 'Pagada', '2020-01-01')], hoy);
     expect(vencida.cantidad).toBe(0);
     expect(pagada.cantidad).toBe(1);
+  });
+});
+
+describe('agruparPorMes', () => {
+  it('devuelve los últimos 6 meses, del más antiguo al actual', () => {
+    const meses = agruparPorMes(MOVIMIENTOS, '2026-11-18');
+    expect(meses.map((m) => m.mes)).toEqual([
+      '2026-06',
+      '2026-07',
+      '2026-08',
+      '2026-09',
+      '2026-10',
+      '2026-11',
+    ]);
+  });
+
+  it('suma ingresos y gastos de cada mes y deja a cero los meses vacíos', () => {
+    const meses = agruparPorMes(MOVIMIENTOS, '2026-11-18');
+    expect(meses[5]).toEqual({ mes: '2026-11', etiqueta: 'nov 26', ingresos: 1800, gastos: 735 });
+    expect(meses[4]).toMatchObject({ mes: '2026-10', ingresos: 0, gastos: 15 });
+    expect(meses[0]).toMatchObject({ ingresos: 0, gastos: 0 });
+  });
+
+  it('cruza el cambio de año', () => {
+    const meses = agruparPorMes(MOVIMIENTOS, '2026-01-05', 3);
+    expect(meses.map((m) => m.mes)).toEqual(['2025-11', '2025-12', '2026-01']);
+    expect(meses[1].ingresos).toBe(200);
+  });
+
+  it('acepta otro número de meses', () => {
+    expect(agruparPorMes([], '2026-11-18', 12)).toHaveLength(12);
+  });
+});
+
+describe('etiquetaMes', () => {
+  it.each([
+    ['2026-01', 'ene 26'],
+    ['2025-12', 'dic 25'],
+  ])('%s -> %s', (mes, esperado) => {
+    expect(etiquetaMes(mes)).toBe(esperado);
+  });
+});
+
+describe('asignarColores', () => {
+  it('da los colores en orden y gris a partir de la octava categoría', () => {
+    const nombres = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
+    const colores = asignarColores(nombres);
+    expect(colores.get('A')).toBe(COLORES_CATEGORIA[0]);
+    expect(colores.get('G')).toBe(COLORES_CATEGORIA[6]);
+    expect(colores.get('H')).toBe(COLOR_RESTO);
+    expect(colores.get('I')).toBe(COLOR_RESTO);
+  });
+});
+
+describe('generarCsv', () => {
+  it('pone la cabecera y una fila por movimiento, del más reciente al más antiguo', () => {
+    const lineas = generarCsv(MOVIMIENTOS).trimEnd().split('\r\n');
+    expect(lineas[0]).toBe('Fecha;Tipo;Categoría;Concepto;Importe (€)');
+    expect(lineas).toHaveLength(6);
+    expect(lineas[1]).toBe('10/11/2026;Ingreso;Trabajo;Mov 1;1800,00');
+    expect(lineas[5]).toBe('31/12/2025;Ingreso;Otros;Mov 5;200,00');
+  });
+
+  it('los gastos van en negativo y con coma decimal', () => {
+    const csv = generarCsv([mov(1, 'Gasto', 'Ocio', 12.5, '2026-11-01')]);
+    expect(csv).toContain('01/11/2026;Gasto;Ocio;Mov 1;-12,50');
+  });
+
+  it('escapa los valores con punto y coma o comillas', () => {
+    const m = { ...mov(1, 'Gasto', 'Ocio', 10, '2026-11-01'), concepto: 'Cine; "palomitas"' };
+    expect(generarCsv([m])).toContain(';"Cine; ""palomitas""";');
+  });
+
+  it('sin movimientos solo devuelve la cabecera', () => {
+    expect(generarCsv([])).toBe('Fecha;Tipo;Categoría;Concepto;Importe (€)\r\n');
   });
 });

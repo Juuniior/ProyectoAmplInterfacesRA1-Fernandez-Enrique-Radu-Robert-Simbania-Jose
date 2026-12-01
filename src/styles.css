@@ -30,3 +30,18 @@
   vertical-align: middle;
   white-space: nowrap;
 }
+
+/* Al imprimir se ocultan el menú y el pie */
+@media print {
+  app-header,
+  app-footer,
+  app-modal-acceso,
+  .presupuesto__acciones {
+    display: none !important;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
